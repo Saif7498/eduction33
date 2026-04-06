@@ -1,0 +1,5 @@
+{
+  "name": "Voice Recording App",
+  "description": "A comprehensive AI Quiz platform for competitive exams (NEET, JEE, etc.) with rewards, translation, and secure wallet management.",
+  "requestFramePermissions": ["microphone", "camera", "geolocation"]
+}

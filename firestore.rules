@@ -1,0 +1,300 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    
+    function isAdmin() {
+      return isAuthenticated() && 
+        ((exists(/databases/$(database)/documents/users/$(request.auth.uid)) && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin') ||
+         ('email' in request.auth.token && request.auth.token.email != null && request.auth.token.email.toLower() == "saifali847108@gmail.com") ||
+         (request.auth.uid == "b9mXCvzyOoVxV40SAaHwIjSgtSC2") || 
+         (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.mobile == "8379975036") ||
+         (exists(/databases/$(database)/documents/settings/adminEmail) && 'email' in request.auth.token && request.auth.token.email != null && request.auth.token.email.toLower() == get(/databases/$(database)/documents/settings/adminEmail).data.value.toLower() && get(/databases/$(database)/documents/settings/adminEmail).data.value != "") ||
+         (exists(/databases/$(database)/documents/settings/adminMobile) && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.mobile != null && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.mobile != "" && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.mobile == get(/databases/$(database)/documents/settings/adminMobile).data.value) ||
+         (exists(/databases/$(database)/documents/settings/adminUid) && get(/databases/$(database)/documents/settings/adminUid).data.value != "" && request.auth.uid == get(/databases/$(database)/documents/settings/adminUid).data.value));
+    }
+
+    function isMasterAdmin() {
+      return isAuthenticated() && (
+        ('email' in request.auth.token && request.auth.token.email != null && request.auth.token.email.toLower() == "saifali847108@gmail.com") ||
+        (request.auth.uid == "b9mXCvzyOoVxV40SAaHwIjSgtSC2") ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.mobile == "8379975036")
+      );
+    }
+    
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+    
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+    
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is string && ts.matches("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}.*Z?$");
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+    
+    function isValidUser(data) {
+      return hasOnlyAllowedFields(['uid', 'name', 'email', 'mobile', 'whatsapp', 'state', 'district', 'country', 'pincode', 'area', 'address', 'isProfileComplete', 'isBlocked', 'role', 'createdAt', 'updatedAt', 'bankName', 'accountNumber', 'ifscCode', 'accountHolderName', 'walletBalance', 'quizScore', 'quizTotal']) &&
+             data.uid is string && data.uid.size() > 0 && data.uid.size() < 128 &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 100)) &&
+             (!('mobile' in data) || (data.mobile is string && data.mobile.size() <= 15)) &&
+             (!('whatsapp' in data) || (data.whatsapp is string && data.whatsapp.size() <= 15)) &&
+             (!('state' in data) || (data.state is string && data.state.size() <= 100)) &&
+             (!('district' in data) || (data.district is string && data.district.size() <= 100)) &&
+             (!('country' in data) || (data.country is string && data.country.size() <= 100)) &&
+             (!('pincode' in data) || (data.pincode is string && data.pincode.size() <= 20)) &&
+             (!('area' in data) || (data.area is string && data.area.size() <= 255)) &&
+             (!('address' in data) || (data.address is string && data.address.size() <= 1000)) &&
+             (!('role' in data) || data.role in ['user', 'admin']) &&
+             (!('bankName' in data) || (data.bankName is string && data.bankName.size() <= 100)) &&
+             (!('accountNumber' in data) || (data.accountNumber is string && data.accountNumber.size() <= 30)) &&
+             (!('ifscCode' in data) || (data.ifscCode is string && data.ifscCode.size() <= 20)) &&
+             (!('accountHolderName' in data) || (data.accountHolderName is string && data.accountHolderName.size() <= 100)) &&
+             (!('walletBalance' in data) || data.walletBalance is number) &&
+             (!('quizScore' in data) || data.quizScore is number) &&
+             (!('quizTotal' in data) || data.quizTotal is number) &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidWalletTransaction(data) {
+      return hasOnlyAllowedFields(['id', 'userId', 'amount', 'type', 'description', 'timestamp', 'adminId']) &&
+             (!('id' in data) || data.id is string) && 
+             data.userId is string &&
+             data.amount is number && data.type in ['credit', 'debit'] &&
+             (!('description' in data) || (data.description is string && data.description.size() < 1000)) &&
+             data.timestamp is number &&
+             (!('adminId' in data) || data.adminId is string);
+    }
+
+    function isValidWithdrawal(data) {
+      return hasOnlyAllowedFields(['userId', 'userName', 'userEmail', 'amount', 'status', 'bankDetails', 'timestamp', 'processedAt', 'rejectionReason']) &&
+             data.userId is string &&
+             data.userName is string &&
+             data.amount is number && data.amount > 0 &&
+             data.status in ['pending', 'approved', 'rejected'] &&
+             data.bankDetails is map &&
+             data.timestamp is number &&
+             (!('processedAt' in data) || data.processedAt is number) &&
+             (!('rejectionReason' in data) || data.rejectionReason is string);
+    }
+
+    function isValidQuizSubmission(data) {
+      return hasOnlyAllowedFields(['userId', 'userName', 'userEmail', 'userMobile', 'userWhatsapp', 'score', 'totalQuestions', 'correctAnswers', 'wrongAnswers', 'earnings', 'bankName', 'accountNumber', 'ifscCode', 'accountHolderName', 'timestamp', 'status', 'quizSignature']) &&
+             data.userId == request.auth.uid &&
+             data.score is number && data.earnings is number &&
+             data.timestamp is number &&
+             (!('status' in data) || data.status in ['pending', 'paid']) &&
+             (!('quizSignature' in data) || data.quizSignature is string);
+    }
+
+    function isValidBank(data) {
+      return hasOnlyAllowedFields(['userId', 'bankName', 'accountNumber', 'ifscCode', 'accountHolderName', 'timestamp']) &&
+             data.userId is string &&
+             data.bankName is string && data.bankName.size() > 0 && data.bankName.size() < 100 &&
+             data.accountNumber is string && data.accountNumber.size() >= 9 && data.accountNumber.size() <= 30 &&
+             data.ifscCode is string && data.ifscCode.size() >= 10 && data.ifscCode.size() <= 15 &&
+             data.accountHolderName is string && data.accountHolderName.size() > 0 && data.accountHolderName.size() < 100 &&
+             data.timestamp is number;
+    }
+
+    function isValidMessage(data) {
+      return hasOnlyAllowedFields(['id', 'userId', 'userName', 'text', 'timestamp', 'read', 'reply', 'replyTimestamp']) &&
+             data.id is string && data.userId is string &&
+             data.userName is string && data.userName.size() > 0 &&
+             data.text is string && data.text.size() > 0 && data.text.size() < 5000 &&
+             data.timestamp is number &&
+             (!('read' in data) || data.read is bool) &&
+             (!('reply' in data) || (data.reply is string && data.reply.size() < 5000)) &&
+             (!('replyTimestamp' in data) || data.replyTimestamp is number);
+    }
+
+    function isValidRecording(data) {
+      return hasOnlyAllowedFields(['id', 'name', 'duration', 'timestamp', 'translatedText', 'folderId', 'storagePath', 'userId']) &&
+             data.id is string && data.id.size() < 128 &&
+             data.name is string && data.name.size() < 255 &&
+             data.duration is number && data.timestamp is number &&
+             (!('translatedText' in data) || (data.translatedText is string && data.translatedText.size() < 10000)) &&
+             (!('folderId' in data) || (data.folderId is string && data.folderId.size() < 128)) &&
+             (!('storagePath' in data) || (data.storagePath is string && data.storagePath.size() < 1024)) &&
+             data.userId == request.auth.uid;
+    }
+
+    function isValidNote(data) {
+      return hasOnlyAllowedFields(['id', 'title', 'content', 'timestamp', 'folderId', 'color', 'userId']) &&
+             data.id is string && data.id.size() < 128 &&
+             data.title is string && data.title.size() < 255 &&
+             data.content is string && data.content.size() < 10000 &&
+             data.timestamp is number &&
+             (!('folderId' in data) || (data.folderId is string && data.folderId.size() < 128)) &&
+             (!('color' in data) || (data.color is string && data.color.size() < 20)) &&
+             data.userId == request.auth.uid;
+    }
+
+    function isValidNotification(data) {
+      return hasOnlyAllowedFields(['id', 'userId', 'title', 'message', 'timestamp', 'read']) &&
+             data.id is string && data.id.size() < 128 &&
+             data.userId is string && data.userId.size() < 128 &&
+             data.title is string && data.title.size() < 255 &&
+             data.message is string && data.message.size() < 2000 &&
+             data.timestamp is number &&
+             (!('read' in data) || data.read is bool);
+    }
+
+    function isValidFolder(data) {
+      return hasOnlyAllowedFields(['id', 'name', 'timestamp', 'userId']) &&
+             data.id is string && data.id.size() < 128 &&
+             data.name is string && data.name.size() < 255 &&
+             data.timestamp is number &&
+             data.userId == request.auth.uid;
+    }
+
+    function isValidComplaint(data) {
+      return hasOnlyAllowedFields(['id', 'userId', 'name', 'mobile', 'title', 'description', 'timestamp', 'status', 'reply', 'replyTimestamp']) &&
+             data.id is string && data.userId is string &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.mobile is string && data.mobile.size() > 0 && data.mobile.size() <= 15 &&
+             data.title is string && data.title.size() > 0 && data.title.size() < 255 &&
+             data.description is string && data.description.size() > 0 && data.description.size() < 5000 &&
+             data.timestamp is number &&
+             data.status in ['pending', 'resolved'] &&
+             (!('reply' in data) || (data.reply is string && data.reply.size() < 5000)) &&
+             (!('replyTimestamp' in data) || data.replyTimestamp is number);
+    }
+
+    function isValidSetting(data) {
+      return hasOnlyAllowedFields(['value', 'updatedAt']) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isAuthenticated() && isValidUser(request.resource.data) && (isOwner(userId) || isAdmin()) && 
+                    (isAdmin() || isMasterAdmin() || request.resource.data.role == 'user');
+      allow update: if isAuthenticated() && (isOwner(userId) || isAdmin()) && 
+                    (isAdmin() || isMasterAdmin() || (request.resource.data.role == resource.data.role && request.resource.data.isBlocked == resource.data.isBlocked));
+      allow delete: if isAdmin();
+    }
+
+    match /recordings/{recordingId} {
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && isValidRecording(request.resource.data);
+      allow update: if isAuthenticated() && isValidRecording(request.resource.data) && (resource.data.userId == request.auth.uid || isAdmin());
+      allow delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+
+    match /notes/{noteId} {
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && isValidNote(request.resource.data);
+      allow update: if isAuthenticated() && isValidNote(request.resource.data) && (resource.data.userId == request.auth.uid || isAdmin());
+      allow delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+
+    match /folders/{folderId} {
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && isValidFolder(request.resource.data);
+      allow update: if isAuthenticated() && isValidFolder(request.resource.data) && (resource.data.userId == request.auth.uid || isAdmin());
+      allow delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+
+    match /notifications/{notificationId} {
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || resource.data.userId == 'all' || isAdmin());
+      allow update: if isAuthenticated() && (
+        (resource.data.userId == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])) ||
+        isAdmin()
+      );
+      allow create: if isAdmin();
+      allow delete: if isAdmin() || (isAuthenticated() && resource.data.userId == request.auth.uid);
+    }
+
+    match /complaints/{complaintId} {
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && isValidComplaint(request.resource.data) && request.resource.data.userId == request.auth.uid;
+      allow update: if isAdmin() && isValidComplaint(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /settings/{settingId} {
+      allow read: if true; // Global settings are public
+      allow write: if isAdmin() && isValidSetting(request.resource.data);
+    }
+    
+    match /live_classes/{classId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    match /quizzes/{quizId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    match /quiz_submissions/{submissionId} {
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && isValidQuizSubmission(request.resource.data);
+      allow update: if isAdmin() && isValidQuizSubmission(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /quiz_results/{resultId} {
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated();
+      allow delete: if isAdmin();
+    }
+
+    match /wallet_transactions/{transactionId} {
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid && request.resource.data.type == 'debit' && isValidWalletTransaction(request.resource.data);
+      allow write: if isAdmin() && isValidWalletTransaction(request.resource.data);
+    }
+
+    match /bank_accounts/{bankId} {
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid && isValidBank(request.resource.data);
+      allow update: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin()) && isValidBank(request.resource.data);
+      allow delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+
+    match /withdrawals/{withdrawalId} {
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid && request.resource.data.status == 'pending' && isValidWithdrawal(request.resource.data);
+      allow update: if isAdmin() && isValidWithdrawal(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /messages/{messageId} {
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid && isValidMessage(request.resource.data);
+      allow update: if isAdmin() && isValidMessage(request.resource.data);
+      allow delete: if isAdmin();
+    }
+    
+    // Default deny
+    match /{path=**} {
+      allow read, write: if false;
+    }
+  }
+}

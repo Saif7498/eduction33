@@ -1,0 +1,21 @@
+{
+  "name": "Saif AI Education",
+  "short_name": "Saif AI",
+  "description": "Islamic educational learning platform with AI features.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#ef4444",
+  "icons": [
+    {
+      "src": "https://api.dicebear.com/7.x/shapes/svg?seed=islami-education",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "https://api.dicebear.com/7.x/shapes/svg?seed=islami-education",
+      "sizes": "512x512",
+      "type": "image/svg+xml"
+    }
+  ]
+}

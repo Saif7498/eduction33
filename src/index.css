@@ -1,0 +1,72 @@
+@import "tailwindcss";
+
+@layer utilities {
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+}
+@plugin "@tailwindcss/typography";
+
+.light-theme {
+  --color-zinc-950: #ffffff;
+  --color-zinc-900: #f4f4f5;
+  --color-zinc-800: #e4e4e7;
+  --color-zinc-700: #d4d4d8;
+  --color-zinc-600: #a1a1aa;
+  --color-zinc-500: #71717a;
+  --color-zinc-400: #52525b;
+  --color-zinc-300: #3f3f46;
+  --color-zinc-200: #27272a;
+  --color-zinc-100: #18181b;
+  --color-zinc-50: #09090b;
+  --color-white: #09090b;
+  --color-black: #ffffff;
+}
+
+/* Google Translate Widget Customization */
+.goog-te-banner-frame.skiptranslate {
+    display: none !important;
+}
+body {
+    top: 0px !important;
+}
+.goog-te-gadget {
+    color: transparent !important;
+    font-size: 0px !important;
+}
+.goog-te-gadget .goog-te-combo {
+    color: white !important;
+    background-color: #18181b !important; /* zinc-900 */
+    border: 1px solid #27272a !important; /* zinc-800 */
+    border-radius: 0.5rem !important;
+    padding: 0.25rem 0.5rem !important;
+    font-size: 0.875rem !important;
+    outline: none !important;
+    margin: 0 !important;
+    cursor: pointer;
+}
+.goog-logo-link {
+    display: none !important;
+}
+.goog-te-gadget img {
+    display: none !important;
+}
+.goog-te-gadget-simple {
+    background-color: transparent !important;
+    border: none !important;
+}
+.goog-te-gadget-simple .goog-te-menu-value {
+    color: white !important;
+}
+.goog-te-gadget-simple .goog-te-menu-value span {
+    color: white !important;
+}
+.translate-widget-container {
+    min-height: 28px;
+    display: flex;
+    align-items: center;
+}

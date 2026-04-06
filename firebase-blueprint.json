@@ -1,0 +1,253 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "A user of the application",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "The unique ID of the user" },
+        "name": { "type": "string", "description": "The name of the user" },
+        "mobile": { "type": "string", "description": "The mobile number of the user" },
+        "whatsapp": { "type": "string", "description": "The WhatsApp number of the user" },
+        "state": { "type": "string", "description": "The state of the user" },
+        "district": { "type": "string", "description": "The district of the user" },
+        "country": { "type": "string", "description": "The country of the user" },
+        "pincode": { "type": "string", "description": "The pincode of the user" },
+        "area": { "type": "string", "description": "The area or post office of the user" },
+        "address": { "type": "string", "description": "The full address of the user" },
+        "isProfileComplete": { "type": "boolean", "description": "Whether the profile is complete" },
+        "isBlocked": { "type": "boolean", "description": "Whether the user is blocked" },
+        "role": { "type": "string", "enum": ["user", "admin"], "description": "The role of the user" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "When the user was created" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "When the user was last updated" },
+        "walletBalance": { "type": "number", "description": "The current balance in the user's wallet" },
+        "class": { "type": "string" },
+        "board": { "type": "string" }
+      },
+      "required": ["uid", "name", "createdAt"]
+    },
+    "BankAccount": {
+      "title": "BankAccount",
+      "description": "A user's bank account details",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "bankName": { "type": "string" },
+        "accountNumber": { "type": "string" },
+        "ifscCode": { "type": "string" },
+        "accountHolderName": { "type": "string" },
+        "isVerified": { "type": "boolean" },
+        "timestamp": { "type": "number" }
+      },
+      "required": ["id", "userId", "bankName", "accountNumber", "ifscCode", "accountHolderName"]
+    },
+    "Withdrawal": {
+      "title": "Withdrawal",
+      "description": "A withdrawal request from a user",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "amount": { "type": "number" },
+        "bankAccountId": { "type": "string" },
+        "bankDetails": { "type": "object" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "timestamp": { "type": "number" },
+        "processedAt": { "type": "number" }
+      },
+      "required": ["id", "userId", "amount", "bankAccountId", "status", "timestamp"]
+    },
+    "Quiz": {
+      "title": "Quiz",
+      "description": "A quiz created by an admin",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "questions": { "type": "array" },
+        "type": { "type": "string", "enum": ["admin", "ai"] },
+        "state": { "type": "string" },
+        "board": { "type": "string" },
+        "class": { "type": "string" },
+        "subject": { "type": "string" },
+        "chapter": { "type": "string" },
+        "createdAt": { "type": "number" },
+        "createdBy": { "type": "string" }
+      },
+      "required": ["id", "title", "questions", "type", "createdAt"]
+    },
+    "WalletTransaction": {
+      "title": "WalletTransaction",
+      "description": "A transaction in the user's wallet",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "amount": { "type": "number" },
+        "type": { "type": "string", "enum": ["credit", "debit"] },
+        "description": { "type": "string" },
+        "timestamp": { "type": "number" },
+        "adminId": { "type": "string", "description": "The ID of the admin who performed the transaction" }
+      },
+      "required": ["id", "userId", "amount", "type", "timestamp"]
+    },
+    "QuizSubmission": {
+      "title": "QuizSubmission",
+      "description": "A quiz result submission with earnings and bank details",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "userMobile": { "type": "string" },
+        "userWhatsapp": { "type": "string" },
+        "score": { "type": "number" },
+        "totalQuestions": { "type": "number" },
+        "correctAnswers": { "type": "number" },
+        "wrongAnswers": { "type": "number" },
+        "earnings": { "type": "number" },
+        "bankName": { "type": "string" },
+        "accountNumber": { "type": "string" },
+        "ifscCode": { "type": "string" },
+        "accountHolderName": { "type": "string" },
+        "timestamp": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "paid"] }
+      },
+      "required": ["id", "userId", "score", "earnings", "timestamp"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "A notification for a user",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string", "description": "The ID of the user to receive the notification, or 'all' for global" },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "timestamp": { "type": "number" },
+        "read": { "type": "boolean" }
+      },
+      "required": ["id", "userId", "title", "message", "timestamp"]
+    },
+    "Recording": {
+      "title": "Recording",
+      "description": "An audio recording metadata",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "duration": { "type": "number" },
+        "timestamp": { "type": "number" },
+        "translatedText": { "type": "string" },
+        "folderId": { "type": "string" },
+        "storagePath": { "type": "string", "description": "Path to the audio file in Firebase Storage" },
+        "userId": { "type": "string" }
+      },
+      "required": ["id", "name", "duration", "timestamp", "userId"]
+    },
+    "Note": {
+      "title": "Note",
+      "description": "A text note",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "timestamp": { "type": "number" },
+        "folderId": { "type": "string" },
+        "color": { "type": "string" },
+        "userId": { "type": "string" }
+      },
+      "required": ["id", "title", "content", "timestamp", "userId"]
+    },
+    "Folder": {
+      "title": "Folder",
+      "description": "A folder for organizing recordings and notes",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "timestamp": { "type": "number" },
+        "userId": { "type": "string" }
+      },
+      "required": ["id", "name", "timestamp", "userId"]
+    },
+    "Complaint": {
+      "title": "Complaint",
+      "description": "A user complaint",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string", "description": "The ID of the user submitting the complaint" },
+        "name": { "type": "string", "description": "Name of the user" },
+        "mobile": { "type": "string", "description": "Registered mobile number of the user" },
+        "title": { "type": "string", "description": "Title of the complaint" },
+        "description": { "type": "string", "description": "Detailed description of the complaint" },
+        "timestamp": { "type": "number", "description": "When the complaint was submitted" },
+        "status": { "type": "string", "enum": ["pending", "resolved"], "description": "Status of the complaint" },
+        "reply": { "type": "string", "description": "Admin reply" },
+        "replyTimestamp": { "type": "number", "description": "When the admin replied" }
+      },
+      "required": ["id", "userId", "name", "mobile", "title", "description", "timestamp", "status"]
+    },
+    "Setting": {
+      "title": "Setting",
+      "description": "A global application setting",
+      "type": "object",
+      "properties": {
+        "value": { "type": "any" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["value", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "Collection of users"
+    },
+    "/recordings/{recordingId}": {
+      "schema": "Recording",
+      "description": "Collection of audio recordings"
+    },
+    "/notes/{noteId}": {
+      "schema": "Note",
+      "description": "Collection of text notes"
+    },
+    "/notifications/{notificationId}": {
+      "schema": "Notification",
+      "description": "Collection of user notifications"
+    },
+    "/folders/{folderId}": {
+      "schema": "Folder",
+      "description": "Collection of user folders"
+    },
+    "/complaints/{complaintId}": {
+      "schema": "Complaint",
+      "description": "Collection of user complaints"
+    },
+    "/settings/{settingId}": {
+      "schema": "Setting",
+      "description": "Collection of global application settings"
+    },
+    "/wallet_transactions/{transactionId}": {
+      "schema": "WalletTransaction",
+      "description": "Collection of wallet transactions"
+    },
+    "/bank_accounts/{accountId}": {
+      "schema": "BankAccount",
+      "description": "Collection of user bank accounts"
+    },
+    "/withdrawals/{withdrawalId}": {
+      "schema": "Withdrawal",
+      "description": "Collection of withdrawal requests"
+    },
+    "/quizzes/{quizId}": {
+      "schema": "Quiz",
+      "description": "Collection of quizzes"
+    }
+  }
+}
